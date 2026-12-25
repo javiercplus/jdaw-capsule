@@ -27,7 +27,7 @@ The GUI is organized in tabs: **Start**, **Settings**, **Windows VSTs**, **Insta
 
 ### AppImage (AnyLinux)
 
-A portable AnyLinux AppImage (bundled glibc and loader, DwarFS + uruntime, built with `quick-sharun`) can be produced with the **AnyLinux AppImage** GitHub Actions workflow (`Actions` → `AnyLinux AppImage` → `Run workflow`). It builds x86_64 and aarch64 artifacts and publishes them to the `latest` release.
+A portable AnyLinux AppImage (bundled glibc and loader, DwarFS + uruntime, built with `quick-sharun`) can be produced with the **AnyLinux AppImage** GitHub Actions workflow (`Actions` → `AnyLinux AppImage` → `Run workflow`). It currently builds an x86_64 artifact and publishes it to the `latest` release (aarch64 can be re-enabled in the workflow matrix).
 
 To build it locally on Arch Linux:
 

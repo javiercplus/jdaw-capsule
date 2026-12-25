@@ -15,8 +15,9 @@ jobs:
         include:
           - arch: x86_64
             runner: ubuntu-24.04
-          - arch: aarch64
-            runner: ubuntu-24.04-arm
+          # aarch64 disabled for now; re-enable when ready:
+          # - arch: aarch64
+          #   runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     container: ghcr.io/pkgforge-dev/archlinux:latest
     env:
@@ -56,8 +57,9 @@ jobs:
         include:
           - arch: x86_64
             runner: ubuntu-24.04
-          - arch: aarch64
-            runner: ubuntu-24.04-arm
+          # aarch64 disabled for now; re-enable when ready:
+          # - arch: aarch64
+          #   runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/download-artifact@v4

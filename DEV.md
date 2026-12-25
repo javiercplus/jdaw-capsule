@@ -69,7 +69,7 @@ This structure resolves paths and acts as the state manager.
 
 Environment variables: `OUTNAME` (default `jdaw-capsule-$ARCH.AppImage`), `OUTPATH` (default `./dist`), `CHANNEL` (`latest` or `nightly`, used in the self-updater `UPINFO`) and `UPINFO` to override update information. The `self-updater.hook` is enabled.
 
-The workflow `.github/workflows/anylinux-appimage.yml` is manual (`workflow_dispatch`), builds x86_64 and aarch64 inside the Arch container, uploads `dist/`, runs a smoke test on Ubuntu (extract + Xvfb launch, checking for GLIBC/loader errors) and publishes both artifacts plus the `.zsync` files to the `latest` release. AppImage build artifacts (`AppDir/`, `dist/`, `quick-sharun`, `get-debloated-pkgs.sh`) are git-ignored.
+The workflow `.github/workflows/anylinux-appimage.yml` is manual (`workflow_dispatch`), builds x86_64 inside the Arch container (aarch64 is disabled in the matrix for now), uploads `dist/`, runs a smoke test on Ubuntu (extract + Xvfb launch, checking for GLIBC/loader errors) and publishes the artifact plus the `.zsync` files to the `latest` release. AppImage build artifacts (`AppDir/`, `dist/`, `quick-sharun`, `get-debloated-pkgs.sh`) are git-ignored.
 
 ## Working with the GUI
 
