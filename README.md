@@ -35,7 +35,7 @@ To build it locally on Arch Linux:
 sh ./packaging/anylinux-appimage.sh
 ```
 
-The output is written to `dist/jdaw-capsule-<arch>.AppImage`. The build follows the [pkgforge-dev Anylinux AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages) rules: Arch Linux only, app installed to `/usr` before deployment, and all dependencies deployed by `quick-sharun`.
+The output is written to `dist/jdaw-capsule-<arch>.AppImage`. The build follows the [pkgforge-dev Anylinux AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages) rules: Arch Linux only, app installed to `/usr` before deployment, and all dependencies deployed by `quick-sharun`. The AppImage bundles both the Qt 5 X11 (`xcb`) and Wayland platform plugins, so it runs natively on Wayland sessions as well as under X11/XWayland.
 
 ## Requirements
 

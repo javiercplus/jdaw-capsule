@@ -49,7 +49,7 @@ fi
 echo "=== 1/6 System dependencies (Arch) ==="
 $SUDO pacman -Syu --noconfirm \
 	base-devel git curl wget go pkgconf \
-	qt5-base patchelf zsync xorg-server-xvfb xorg-xauth dbus \
+	qt5-base qt5-wayland patchelf zsync xorg-server-xvfb xorg-xauth dbus \
 	tar binutils shared-mime-info
 
 echo "=== 2/6 Debloated packages ==="
@@ -81,6 +81,14 @@ export ADD_HOOKS="self-updater.hook"
 export STRACE_MODE=1
 
 ./quick-sharun /usr/bin/jdaw-capsule-gui
+
+# Without the Qt5 Wayland platform plugin the AppImage aborts on Wayland
+# sessions ("Could not find the Qt platform plugin 'wayland'").
+WAYLAND_PLUGIN="$(find AppDir -path '*/plugins/platforms/libqwayland-generic.so' -print -quit)"
+if [ -z "$WAYLAND_PLUGIN" ]; then
+	echo "FATAL: Qt5 Wayland platform plugin was not deployed" >&2
+	exit 1
+fi
 
 echo "=== 6/6 Package (DwarFS + uruntime) and test ==="
 ./quick-sharun --make-appimage

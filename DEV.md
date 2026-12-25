@@ -61,7 +61,7 @@ This structure resolves paths and acts as the state manager.
 
 `packaging/anylinux-appimage.sh` builds a portable AnyLinux AppImage using `quick-sharun` (bundled glibc/loader, DwarFS + uruntime). It must run on Arch Linux (or the `ghcr.io/pkgforge-dev/archlinux` container) and follows the [AnyLinux rules](https://github.com/pkgforge-dev/Anylinux-AppImages):
 
-1. Install build dependencies (`go`, `qt5-base`, `patchelf`, `xvfb`, ...) and debloated packages with `get-debloated-pkgs.sh`.
+1. Install build dependencies (`go`, `qt5-base`, `qt5-wayland`, `patchelf`, `xvfb`, ...) and debloated packages with `get-debloated-pkgs.sh`. `qt5-wayland` is required so `quick-sharun` deploys the Qt5 Wayland platform plugin; without it the AppImage aborts on Wayland sessions.
 2. Build the binary with CGO enabled (`go build .`).
 3. Install the binary, `packaging/jdaw-capsule.desktop` and `asset/jdaw.svg` into `/usr`.
 4. Run `quick-sharun /usr/bin/jdaw-capsule-gui`; dependencies (including Qt 5 plugins) are deployed automatically. Never copy `.so` files or binaries into `AppDir` by hand.
@@ -69,7 +69,7 @@ This structure resolves paths and acts as the state manager.
 
 Environment variables: `OUTNAME` (default `jdaw-capsule-$ARCH.AppImage`), `OUTPATH` (default `./dist`), `CHANNEL` (`latest` or `nightly`, used in the self-updater `UPINFO`) and `UPINFO` to override update information. The `self-updater.hook` is enabled.
 
-The workflow `.github/workflows/anylinux-appimage.yml` is manual (`workflow_dispatch`), builds x86_64 inside the Arch container (aarch64 is disabled in the matrix for now), uploads `dist/`, runs a smoke test on Ubuntu (extract + Xvfb launch, checking for GLIBC/loader errors) and publishes the artifact plus the `.zsync` files to the `latest` release. AppImage build artifacts (`AppDir/`, `dist/`, `quick-sharun`, `get-debloated-pkgs.sh`) are git-ignored.
+The workflow `.github/workflows/anylinux-appimage.yml` is manual (`workflow_dispatch`), builds x86_64 inside the Arch container (aarch64 is disabled in the matrix for now), uploads `dist/`, verifies the Qt5 Wayland plugin is bundled, runs a smoke test on Ubuntu (extract + Xvfb launch, checking for GLIBC/loader errors) and publishes the artifact plus the `.zsync` files to the `latest` release. AppImage build artifacts (`AppDir/`, `dist/`, `quick-sharun`, `get-debloated-pkgs.sh`) are git-ignored.
 
 ## Working with the GUI
 

@@ -78,6 +78,14 @@ jobs:
           test -x squashfs-root/AppRun
           test -f squashfs-root/shared/bin/jdaw-capsule-gui
           test -f squashfs-root/jdaw-capsule.desktop
+          find squashfs-root -path '*/plugins/platforms/libqwayland-generic.so' -print -quit | grep -q . || {
+            echo "::error::Qt5 Wayland platform plugin missing from AppImage"
+            exit 1
+          }
+          find squashfs-root -name 'libQt5WaylandClient.so*' -print -quit | grep -q . || {
+            echo "::error::libQt5WaylandClient missing from AppImage"
+            exit 1
+          }
 
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb
