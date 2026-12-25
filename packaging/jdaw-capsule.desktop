@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=JDAW Capsule
+GenericName=Linux Music Production Environment Manager
+Comment=Manage Wine, yabridge and DAWs in a portable environment
+Exec=jdaw-capsule-gui
+Icon=jdaw-capsule
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=DAW;REAPER;Wine;yabridge;VST;Audio;Music;
+StartupNotify=true
+StartupWMClass=jdaw-capsule-gui

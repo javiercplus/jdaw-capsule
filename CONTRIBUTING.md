@@ -14,7 +14,7 @@ Thanks for your interest in contributing! This project aims to provide a portabl
 To build and test locally you need:
 
 - Go 1.27+
-- Qt 6 and the `miqt` dependencies
+- Qt 5 (`qt5-base` on Arch) and the `miqt` dependencies
 - `make`
 - Wine (for manually testing Windows VSTs and yabridge)
 - `ar` and `tar` (for portable `.deb`/`.tar` DAW installs)

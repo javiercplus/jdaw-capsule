@@ -25,14 +25,28 @@ make build
 
 The GUI is organized in tabs: **Start**, **Settings**, **Windows VSTs**, **Install Wine**, **Install DAWs**, **Install yabridge**, **Logs** and **About**.
 
+### AppImage (AnyLinux)
+
+A portable AnyLinux AppImage (bundled glibc and loader, DwarFS + uruntime, built with `quick-sharun`) can be produced with the **AnyLinux AppImage** GitHub Actions workflow (`Actions` → `AnyLinux AppImage` → `Run workflow`). It builds x86_64 and aarch64 artifacts and publishes them to the `latest` release.
+
+To build it locally on Arch Linux:
+
+```bash
+sh ./packaging/anylinux-appimage.sh
+```
+
+The output is written to `dist/jdaw-capsule-<arch>.AppImage`. The build follows the [pkgforge-dev Anylinux AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages) rules: Arch Linux only, app installed to `/usr` before deployment, and all dependencies deployed by `quick-sharun`.
+
 ## Requirements
 
 - Go 1.27+
-- Qt 6 (miqt dependencies)
+- Qt 5 (`qt5-base` on Arch; miqt `qt` bindings)
 - Wine (for Windows VSTs/yabridge)
 - `xdg-open` (to open directories from the UI)
 - `ar` and `tar` (for portable `.deb`/`.tar` DAW installs)
 - `flatpak` (for portable Flatpak installs of Bitwig Studio and Ardour)
+
+Building the AppImage additionally requires an Arch Linux system (or the `ghcr.io/pkgforge-dev/archlinux` container).
 
 ## License
 

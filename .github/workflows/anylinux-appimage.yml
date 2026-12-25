@@ -1,0 +1,116 @@
+name: AnyLinux AppImage
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: anylinux-appimage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: ghcr.io/pkgforge-dev/archlinux:latest
+    env:
+      OUTNAME: jdaw-capsule-${{ matrix.arch }}.AppImage
+      CHANNEL: latest
+    timeout-minutes: 60
+    steps:
+      - run: pacman -Syu --noconfirm git
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: anylinux-${{ matrix.arch }}-go-${{ hashFiles('go.sum') }}
+          restore-keys: anylinux-${{ matrix.arch }}-go-
+
+      - name: Build AnyLinux AppImage
+        run: |
+          set -eu
+          chmod +x packaging/anylinux-appimage.sh
+          sh ./packaging/anylinux-appimage.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jdaw-capsule-${{ matrix.arch }}-latest
+          path: dist
+          if-no-files-found: error
+
+  smoke-test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: jdaw-capsule-${{ matrix.arch }}-latest
+          path: dist
+
+      - name: AnyLinux smoke test (Ubuntu host, bundled glibc)
+        run: |
+          set -eu
+          APP=$(find dist -name '*.AppImage' -type f | head -n 1)
+          [ -n "$APP" ] || { echo "::error::AppImage not found in artifact"; exit 1; }
+          chmod +x "$APP"
+
+          "$APP" --appimage-extract > /dev/null
+          test -x squashfs-root/AppRun
+          test -f squashfs-root/shared/bin/jdaw-capsule-gui
+          test -f squashfs-root/jdaw-capsule.desktop
+
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb
+
+          set +e
+          APPIMAGE_EXTRACT_AND_RUN=1 timeout 20 xvfb-run -a "$APP" > ui.log 2>&1
+          status=$?
+          set -e
+
+          if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
+            cat ui.log
+            echo "::error::AppImage exited early (status $status)"
+            exit 1
+          fi
+          if grep -E 'GLIBC_[0-9]|symbol lookup error|error while loading shared libraries' ui.log; then
+            cat ui.log
+            echo "::error::GLIBC/loader regression: the app loaded host libraries"
+            exit 1
+          fi
+          echo "smoke-test OK: no GLIBC or loader errors"
+
+  release:
+    needs: [build, smoke-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest
+          files: |
+            jdaw-capsule-*.AppImage
+            *.zsync

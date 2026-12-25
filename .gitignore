@@ -35,3 +35,9 @@ go.work.sum
 # Build output
 /jdaw-capsule-gui
 jdaw-capsule-gui
+
+# AppImage build artifacts
+/AppDir/
+/dist/
+/quick-sharun
+/get-debloated-pkgs.sh
