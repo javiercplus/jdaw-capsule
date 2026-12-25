@@ -4,12 +4,11 @@ import (
 	"fmt"
 	"jdaw-capsule/backend"
 	"os"
-	"path/filepath"
 
 	"github.com/mappu/miqt/qt"
 )
 
-func CreateTabStart(env *backend.Environment, statusBar *qt.QStatusBar) *qt.QWidget {
+func CreateTabStart(env *backend.Environment, statusBar *qt.QStatusBar) (*qt.QWidget, func()) {
 	widget := qt.NewQWidget(nil)
 	layout := qt.NewQVBoxLayout(widget)
 	layout.SetContentsMargins(24, 24, 24, 24)
@@ -53,17 +52,28 @@ func CreateTabStart(env *backend.Environment, statusBar *qt.QStatusBar) *qt.QWid
 	infoLayout.SetContentsMargins(12, 16, 12, 12)
 	infoLayout.SetSpacing(6)
 
-	addInfoRow := func(label, value string) {
+	addInfoRow := func(label, value string) *qt.QLabel {
 		valLabel := qt.NewQLabel3(value)
 		valLabel.SetWordWrap(true)
 		infoLayout.AddRow3(label, valLabel.QWidget)
+		return valLabel
 	}
 
+	dawValueLabel := addInfoRow("DAW:", env.Config.SelectedDAW)
 	addInfoRow("Wine:", env.WineBin)
-	addInfoRow("REAPER:", env.ReaperDir)
-	addInfoRow("Plugins:", env.Config.WindowsPluginsDir)
-	addInfoRow("Audio:", env.Config.AudioBackend)
+	pluginsValueLabel := addInfoRow("Plugins:", env.Config.WindowsPluginsDir)
+	audioValueLabel := addInfoRow("Audio:", env.Config.AudioBackend)
 	addInfoRow("WINEPREFIX:", env.WinePrefix)
+
+	refreshInfo := func() {
+		dawText := env.Config.SelectedDAW
+		if dawText == "Custom" && env.Config.CustomDAWPath != "" {
+			dawText = fmt.Sprintf("Custom (%s)", env.Config.CustomDAWPath)
+		}
+		dawValueLabel.SetText(dawText)
+		pluginsValueLabel.SetText(env.Config.WindowsPluginsDir)
+		audioValueLabel.SetText(env.Config.AudioBackend)
+	}
 
 	layout.AddWidget(infoGroup.QWidget)
 
@@ -79,19 +89,18 @@ func CreateTabStart(env *backend.Environment, statusBar *qt.QStatusBar) *qt.QWid
 	btnStart.SetFont(startBtnFont)
 
 	btnStart.OnClicked(func() {
-		reaperExec := filepath.Join(env.ReaperDir, "reaper")
-		if _, err := os.Stat(reaperExec); os.IsNotExist(err) {
-			qt.QMessageBox_Warning(widget, "REAPER Not Installed", "REAPER is not installed.\nPlease navigate to the Install tabs and install Wine, REAPER, and Yabridge one by one.")
+		resolved, err := env.ResolveDAW()
+		if err != nil {
+			qt.QMessageBox_Warning(widget, "DAW Not Ready", err.Error())
 			return
 		}
 
-		statusBar.ShowMessage("Launching REAPER...")
+		statusBar.ShowMessage("Launching " + resolved.Name + "...")
 		btnStart.SetEnabled(false)
 
 		doneCh := make(chan error, 1)
 		go func() {
-			err := env.LaunchReaper()
-			doneCh <- err
+			doneCh <- env.LaunchDAW()
 		}()
 
 		var checkTimer *qt.QTimer
@@ -102,9 +111,9 @@ func CreateTabStart(env *backend.Environment, statusBar *qt.QStatusBar) *qt.QWid
 				checkTimer.Stop()
 				btnStart.SetEnabled(true)
 				if err != nil {
-					statusBar.ShowMessage(fmt.Sprintf("Error launching REAPER: %v", err))
+					statusBar.ShowMessage(fmt.Sprintf("Error launching %s: %v", resolved.Name, err))
 				} else {
-					statusBar.ShowMessage2("REAPER launched successfully", 5000)
+					statusBar.ShowMessage2(resolved.Name+" launched successfully", 5000)
 				}
 			default:
 				// Still launching
@@ -125,5 +134,5 @@ func CreateTabStart(env *backend.Environment, statusBar *qt.QStatusBar) *qt.QWid
 	versionLabel.SetFont(versionFont)
 	layout.AddWidget(versionLabel.QWidget)
 
-	return widget
+	return widget, refreshInfo
 }

@@ -8,6 +8,15 @@ import (
 )
 
 func CreateTabSettings(env *backend.Environment, statusBar *qt.QStatusBar, window *qt.QMainWindow) *qt.QWidget {
+	outer := qt.NewQWidget(nil)
+	outerLayout := qt.NewQVBoxLayout(outer)
+	outerLayout.SetContentsMargins(0, 0, 0, 0)
+	outerLayout.SetSpacing(0)
+
+	scroll := qt.NewQScrollArea(outer)
+	scroll.SetWidgetResizable(true)
+	scroll.SetFrameShape(qt.QFrame__NoFrame)
+
 	widget := qt.NewQWidget(nil)
 	layout := qt.NewQVBoxLayout(widget)
 	layout.SetContentsMargins(24, 24, 24, 24)
@@ -64,11 +73,11 @@ func CreateTabSettings(env *backend.Environment, statusBar *qt.QStatusBar, windo
 
 	sizeLabel := qt.NewQLabel(sizeWidget)
 	sizeLabel.SetText("Window Size (Disabled if maximized)")
-	
+
 	sizeSlider := qt.NewQSlider4(qt.Horizontal, sizeWidget)
 	sizeSlider.SetRange(80, 150)
 	sizeSlider.SetValue(100)
-	
+
 	sizeSlider.OnValueChanged(func(val int) {
 		if !window.IsMaximized() {
 			baseW, baseH := 960, 640
@@ -214,10 +223,85 @@ func CreateTabSettings(env *backend.Environment, statusBar *qt.QStatusBar, windo
 
 	layout.AddWidget(groupPlugins.QWidget)
 
+	// --- DAW Launcher group ---
+	groupDAW := qt.NewQGroupBox(widget)
+	groupDAW.SetTitle("DAW Launcher")
+	layoutDAW := qt.NewQVBoxLayout(groupDAW.QWidget)
+	layoutDAW.SetContentsMargins(12, 16, 12, 12)
+	layoutDAW.SetSpacing(8)
+
+	dawDesc := qt.NewQLabel(groupDAW.QWidget)
+	dawDesc.SetText("Choose which DAW to launch from the Start tab (REAPER is the default):")
+	dawDesc.SetWordWrap(true)
+	layoutDAW.AddWidget(dawDesc.QWidget)
+
+	dawCombo := qt.NewQComboBox(groupDAW.QWidget)
+	dawOptions := backend.DAWOptions()
+	selectedIdx := 0
+	for i, opt := range dawOptions {
+		dawCombo.AddItem(opt)
+		if opt == env.Config.SelectedDAW {
+			selectedIdx = i
+		}
+	}
+	dawCombo.SetCurrentIndex(selectedIdx)
+	layoutDAW.AddWidget(dawCombo.QWidget)
+
+	customRow := qt.NewQWidget(groupDAW.QWidget)
+	customLayout := qt.NewQHBoxLayout(customRow)
+	customLayout.SetContentsMargins(0, 4, 0, 0)
+	customLayout.SetSpacing(6)
+
+	customLabel := qt.NewQLabel(customRow)
+	customLabel.SetText("Custom Binary:")
+
+	inputCustomDAW := qt.NewQLineEdit(customRow)
+	inputCustomDAW.SetText(env.Config.CustomDAWPath)
+	inputCustomDAW.SetPlaceholderText("/path/to/daw-binary")
+
+	btnBrowseDAW := qt.NewQPushButton(customRow)
+	btnBrowseDAW.SetText("Browse...")
+
+	updateCustomVisibility := func(daw string) {
+		customRow.SetVisible(daw == "Custom")
+	}
+	updateCustomVisibility(env.Config.SelectedDAW)
+
+	dawCombo.OnCurrentTextChanged(func(text string) {
+		env.Config.SelectedDAW = text
+		env.SaveConfig()
+		updateCustomVisibility(text)
+		statusBar.ShowMessage2("Selected DAW: "+text, 2000)
+	})
+
+	btnBrowseDAW.OnClicked(func() {
+		file := qt.QFileDialog_GetOpenFileName4(widget, "Select Custom DAW Binary", env.Config.CustomDAWPath, "All Files (*)")
+		if file != "" {
+			inputCustomDAW.SetText(file)
+			env.Config.CustomDAWPath = file
+			env.SaveConfig()
+			statusBar.ShowMessage2("Custom DAW path updated", 2000)
+		}
+	})
+
+	inputCustomDAW.OnTextChanged(func(text string) {
+		env.Config.CustomDAWPath = text
+		env.SaveConfig()
+	})
+
+	customLayout.AddWidget(customLabel.QWidget)
+	customLayout.AddWidget2(inputCustomDAW.QWidget, 1)
+	customLayout.AddWidget(btnBrowseDAW.QWidget)
+	layoutDAW.AddWidget(customRow)
+
+	layout.AddWidget(groupDAW.QWidget)
+
 	// --- Stretch at the bottom ---
 	layout.AddStretch()
 
-	return widget
+	scroll.SetWidget(widget)
+	outerLayout.AddWidget(scroll.QWidget)
+	return outer
 }
 
 // themeNames returns the selectable theme names as a readable list.

@@ -1,9 +1,9 @@
 package main
 
 import (
+	"github.com/mappu/miqt/qt"
 	"jdaw-capsule/gui"
 	"os"
-	"github.com/mappu/miqt/qt"
 )
 
 func main() {

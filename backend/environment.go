@@ -21,17 +21,24 @@ type Config struct {
 	WindowsPluginsDir string `json:"windows_plugins_dir"`
 	Theme             string `json:"theme"`
 	FontFamily        string `json:"font_family"`
+	SelectedDAW       string `json:"selected_daw"`
+	CustomDAWPath     string `json:"custom_daw_path"`
 }
 
 type Environment struct {
-	JDAWDir            string
-	WinePrefix         string
-	WineBin            string
-	YabridgeDir        string
-	YabridgeLink       string
-	ReaperDir          string
-	ConfigPath         string
-	Config             Config
+	JDAWDir      string
+	WinePrefix   string
+	WineBin      string
+	YabridgeDir  string
+	YabridgeLink string
+	ReaperDir    string
+	BitwigDir    string
+	WaveformDir  string
+	ArdourDir    string
+	FlatpakDir   string
+	ConfigPath   string
+	Config       Config
+	Logs         *LogBuffer
 }
 
 func NewEnvironment() (*Environment, error) {
@@ -50,12 +57,18 @@ func NewEnvironment() (*Environment, error) {
 		YabridgeDir:  filepath.Join(jdawDir, "yabridge"),
 		YabridgeLink: filepath.Join(homeDir, ".local", "share", "yabridge"),
 		ReaperDir:    filepath.Join(jdawDir, "reaper_linux_x86_64", "REAPER"),
+		BitwigDir:    filepath.Join(jdawDir, "bitwig-studio"),
+		WaveformDir:  filepath.Join(jdawDir, "waveform-free"),
+		ArdourDir:    filepath.Join(jdawDir, "ardour"),
+		FlatpakDir:   filepath.Join(jdawDir, "flatpak"),
 		ConfigPath:   configPath,
+		Logs:         NewLogBuffer(2000),
 		Config: Config{
 			AudioBackend:      "Automatic",
 			WindowsPluginsDir: filepath.Join(jdawDir, "plugins", "Windows"),
 			Theme:             "Dark",
 			FontFamily:        asset.DefaultFontFamily,
+			SelectedDAW:       "REAPER",
 		},
 	}
 
@@ -68,6 +81,9 @@ func (e *Environment) LoadConfig() {
 	data, err := os.ReadFile(e.ConfigPath)
 	if err == nil {
 		json.Unmarshal(data, &e.Config)
+	}
+	if e.Config.SelectedDAW == "" {
+		e.Config.SelectedDAW = "REAPER"
 	}
 	os.MkdirAll(e.Config.WindowsPluginsDir, 0755)
 }
@@ -175,7 +191,7 @@ func OpenInFileManager(path string) error {
 
 func (e *Environment) SetupYabridge() error {
 	os.MkdirAll(filepath.Dir(e.YabridgeLink), 0755)
-	
+
 	// Create/Update symlink
 	if err := os.Remove(e.YabridgeLink); err != nil && !os.IsNotExist(err) {
 		return err
@@ -204,65 +220,12 @@ func (e *Environment) SetupYabridge() error {
 }
 
 func (e *Environment) LaunchReaper() error {
-	if err := e.SetupYabridge(); err != nil {
-		fmt.Printf("Warning: yabridge setup failed: %v\n", err)
-	}
-
-	env := os.Environ()
-	path := fmt.Sprintf("%s:%s:%s", e.WineBin, e.ReaperDir, os.Getenv("PATH"))
-	
-	// Add updated path and wineprefix
-	var newEnv []string
-	for _, v := range env {
-		newEnv = append(newEnv, v)
-	}
-	newEnv = append(newEnv, "PATH="+path)
-	newEnv = append(newEnv, "WINEPREFIX="+e.WinePrefix)
-
-	isWayland := os.Getenv("XDG_SESSION_TYPE") == "wayland"
-
-	var command []string
-
-	usePWJack := false
-	if e.Config.AudioBackend == "Pipewire" {
-		usePWJack = true
-	} else if e.Config.AudioBackend == "Automatic" {
-		if _, err := exec.LookPath("pw-jack"); err == nil {
-			usePWJack = true
-		}
-	}
-
-	if isWayland {
-		newEnv = append(newEnv, "DISPLAY=:0")
-		newEnv = append(newEnv, "GDK_BACKEND=x11")
-		newEnv = append(newEnv, "QT_QPA_PLATFORM=xcb")
-		
-		// Remove WAYLAND_DISPLAY
-		var filteredEnv []string
-		for _, v := range newEnv {
-			if len(v) < 15 || v[:15] != "WAYLAND_DISPLAY" {
-				filteredEnv = append(filteredEnv, v)
-			}
-		}
-		newEnv = filteredEnv
-	}
-
-	if usePWJack {
-		command = []string{"pw-jack", "reaper"}
-	} else {
-		command = []string{"reaper"}
-	}
-
-	cmd := exec.Command(command[0], command[1:]...)
-	cmd.Env = newEnv
-	
-	// Start in background
-	return cmd.Start()
+	return e.LaunchDAW()
 }
 
 func (e *Environment) DownloadWine(progressCallback func(float64)) error {
 	os.MkdirAll(e.JDAWDir, 0755)
-	
+
 	url := "https://github.com/Kron4ek/Wine-Builds/releases/download/7.22/wine-7.22-staging-amd64.tar.xz"
 	tarPath := filepath.Join(e.JDAWDir, "wine.tar.xz")
 
@@ -320,6 +283,13 @@ func (e *Environment) DownloadYabridge(progressCallback func(float64)) error {
 	return nil
 }
 
+// Logf appends a timestamped message to the environment log buffer.
+func (e *Environment) Logf(format string, args ...any) {
+	if e.Logs != nil {
+		e.Logs.Logf(format, args...)
+	}
+}
+
 // downloadFile downloads a URL to a local file path.
 func downloadFile(url, destPath string) error {
 	out, err := os.Create(destPath)
@@ -341,4 +311,3 @@ func downloadFile(url, destPath string) error {
 	_, err = io.Copy(out, resp.Body)
 	return err
 }
-

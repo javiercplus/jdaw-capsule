@@ -1,8 +1,6 @@
 package gui
 
 import (
-	"os"
-	"path/filepath"
 	"jdaw-capsule/backend"
 
 	"github.com/mappu/miqt/qt"
@@ -33,6 +31,10 @@ func CreateTabInstall(env *backend.Environment, statusBar *qt.QStatusBar) *qt.QW
 	pathLabel.SetFont(pathFont)
 	infoLayout.AddWidget(pathLabel.QWidget)
 
+	chkRemovePrefix := qt.NewQCheckBox(infoGroup.QWidget)
+	chkRemovePrefix.SetText("Also remove Wine prefix (data/) when uninstalling")
+	infoLayout.AddWidget(chkRemovePrefix.QWidget)
+
 	layout.AddWidget(infoGroup.QWidget)
 
 	statusLabel := qt.NewQLabel(widget)
@@ -40,27 +42,79 @@ func CreateTabInstall(env *backend.Environment, statusBar *qt.QStatusBar) *qt.QW
 	statusLabel.SetWordWrap(true)
 	layout.AddWidget(statusLabel.QWidget)
 
-	// Pre-detect installation
-	if _, err := os.Stat(filepath.Join(env.WineBin, "wine")); err == nil {
-		statusLabel.SetText("Wine is already installed in this environment.")
-	}
+	btnRow := qt.NewQWidget(widget)
+	btnLayout := qt.NewQHBoxLayout(btnRow)
+	btnLayout.SetContentsMargins(0, 0, 0, 0)
+	btnLayout.SetSpacing(12)
 
-	btnInstall := qt.NewQPushButton(widget)
+	btnFont := qt.NewQFont()
+	btnFont.SetPointSize(11)
+
+	btnInstall := qt.NewQPushButton(btnRow)
 	btnInstall.SetText("Install Wine")
 	btnInstall.SetMinimumHeight(40)
+	btnInstall.SetFont(btnFont)
 
-	installFont := qt.NewQFont()
-	installFont.SetPointSize(11)
-	btnInstall.SetFont(installFont)
+	btnUninstall := qt.NewQPushButton(btnRow)
+	btnUninstall.SetText("Uninstall Wine")
+	btnUninstall.SetMinimumHeight(40)
+	btnUninstall.SetFont(btnFont)
+
+	refreshState := func() {
+		installed := env.IsWineInstalled()
+		btnUninstall.SetEnabled(installed)
+		if installed {
+			statusLabel.SetText("Wine is installed in this environment.")
+		} else {
+			statusLabel.SetText("Wine is not installed.")
+		}
+	}
+	refreshState()
 
 	btnInstall.OnClicked(func() {
-		runAsyncInstall(widget, "Wine", statusLabel, statusBar, btnInstall, func() error {
-			return env.DownloadWine(nil)
-		}, "Wine installed successfully!")
+		runAsyncAction(
+			widget,
+			"Wine",
+			"Downloading and extracting Wine...\nThe UI may be unresponsive during this process.",
+			"Installing Wine...",
+			statusLabel,
+			statusBar,
+			[]*qt.QPushButton{btnInstall, btnUninstall},
+			func() error { return env.DownloadWine(nil) },
+			"Wine installed successfully!",
+			func(err error) {
+				btnUninstall.SetEnabled(env.IsWineInstalled())
+			},
+		)
 	})
 
-	layout.AddWidget3(btnInstall.QWidget, 0, qt.AlignCenter)
+	btnUninstall.OnClicked(func() {
+		if !confirmUninstall(widget, "Wine") {
+			return
+		}
+		removePrefix := chkRemovePrefix.IsChecked()
+		runAsyncAction(
+			widget,
+			"Uninstall Wine",
+			"Removing Wine files...",
+			"Uninstalling Wine...",
+			statusLabel,
+			statusBar,
+			[]*qt.QPushButton{btnInstall, btnUninstall},
+			func() error { return env.UninstallWine(removePrefix) },
+			"Wine uninstalled successfully.",
+			func(err error) {
+				btnUninstall.SetEnabled(env.IsWineInstalled())
+			},
+		)
+	})
 
+	btnLayout.AddStretch()
+	btnLayout.AddWidget(btnInstall.QWidget)
+	btnLayout.AddWidget(btnUninstall.QWidget)
+	btnLayout.AddStretch()
+
+	layout.AddWidget(btnRow)
 	layout.AddStretch()
 
 	return widget

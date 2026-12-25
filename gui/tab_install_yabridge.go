@@ -1,8 +1,6 @@
 package gui
 
 import (
-	"os"
-	"path/filepath"
 	"jdaw-capsule/backend"
 
 	"github.com/mappu/miqt/qt"
@@ -13,15 +11,18 @@ func CreateTabInstallYabridge(env *backend.Environment, statusBar *qt.QStatusBar
 	layout := qt.NewQVBoxLayout(widget)
 	layout.SetContentsMargins(24, 24, 24, 24)
 	layout.SetSpacing(12)
+
 	infoGroup := qt.NewQGroupBox(widget)
 	infoGroup.SetTitle("yabridge Installation")
 	infoLayout := qt.NewQVBoxLayout(infoGroup.QWidget)
 	infoLayout.SetContentsMargins(12, 16, 12, 12)
 	infoLayout.SetSpacing(8)
+
 	descLabel := qt.NewQLabel(infoGroup.QWidget)
 	descLabel.SetText("Download and install yabridge v5.1.1.\nyabridge enables using Windows VST2, VST3, and CLAP plugins in Linux DAWs.")
 	descLabel.SetWordWrap(true)
 	infoLayout.AddWidget(descLabel.QWidget)
+
 	urlLabel := qt.NewQLabel(infoGroup.QWidget)
 	urlLabel.SetText("Source: github.com/robbert-vdh/yabridge/releases/download/5.1.1/yabridge-5.1.1.tar.gz")
 	urlLabel.SetWordWrap(true)
@@ -29,6 +30,7 @@ func CreateTabInstallYabridge(env *backend.Environment, statusBar *qt.QStatusBar
 	urlFont.SetPointSize(9)
 	urlLabel.SetFont(urlFont)
 	infoLayout.AddWidget(urlLabel.QWidget)
+
 	pathLabel := qt.NewQLabel(infoGroup.QWidget)
 	pathLabel.SetText("Install to: " + env.YabridgeDir)
 	pathLabel.SetWordWrap(true)
@@ -36,28 +38,83 @@ func CreateTabInstallYabridge(env *backend.Environment, statusBar *qt.QStatusBar
 	pathFont.SetPointSize(9)
 	pathLabel.SetFont(pathFont)
 	infoLayout.AddWidget(pathLabel.QWidget)
+
 	layout.AddWidget(infoGroup.QWidget)
+
 	statusLabel := qt.NewQLabel(widget)
 	statusLabel.SetAlignment(qt.AlignCenter)
 	statusLabel.SetWordWrap(true)
 	layout.AddWidget(statusLabel.QWidget)
 
-	// Pre-detect installation
-	if _, err := os.Stat(filepath.Join(env.YabridgeDir, "yabridgectl")); err == nil {
-		statusLabel.SetText("yabridge is already installed in this environment.")
-	}
-	btnInstall := qt.NewQPushButton(widget)
+	btnRow := qt.NewQWidget(widget)
+	btnLayout := qt.NewQHBoxLayout(btnRow)
+	btnLayout.SetContentsMargins(0, 0, 0, 0)
+	btnLayout.SetSpacing(12)
+
+	btnFont := qt.NewQFont()
+	btnFont.SetPointSize(11)
+
+	btnInstall := qt.NewQPushButton(btnRow)
 	btnInstall.SetText("Install yabridge")
 	btnInstall.SetMinimumHeight(40)
-	installFont := qt.NewQFont()
-	installFont.SetPointSize(11)
-	btnInstall.SetFont(installFont)
+	btnInstall.SetFont(btnFont)
+
+	btnUninstall := qt.NewQPushButton(btnRow)
+	btnUninstall.SetText("Uninstall yabridge")
+	btnUninstall.SetMinimumHeight(40)
+	btnUninstall.SetFont(btnFont)
+
+	if env.IsYabridgeInstalled() {
+		statusLabel.SetText("yabridge is installed in this environment.")
+		btnUninstall.SetEnabled(true)
+	} else {
+		statusLabel.SetText("yabridge is not installed.")
+		btnUninstall.SetEnabled(false)
+	}
+
 	btnInstall.OnClicked(func() {
-		runAsyncInstall(widget, "yabridge", statusLabel, statusBar, btnInstall, func() error {
-			return env.DownloadYabridge(nil)
-		}, "yabridge installed successfully!")
+		runAsyncAction(
+			widget,
+			"yabridge",
+			"Downloading and extracting yabridge...\nThe UI may be unresponsive during this process.",
+			"Installing yabridge...",
+			statusLabel,
+			statusBar,
+			[]*qt.QPushButton{btnInstall, btnUninstall},
+			func() error { return env.DownloadYabridge(nil) },
+			"yabridge installed successfully!",
+			func(err error) {
+				btnUninstall.SetEnabled(env.IsYabridgeInstalled())
+			},
+		)
 	})
-	layout.AddWidget3(btnInstall.QWidget, 0, qt.AlignCenter)
+
+	btnUninstall.OnClicked(func() {
+		if !confirmUninstall(widget, "yabridge") {
+			return
+		}
+		runAsyncAction(
+			widget,
+			"Uninstall yabridge",
+			"Removing yabridge files...",
+			"Uninstalling yabridge...",
+			statusLabel,
+			statusBar,
+			[]*qt.QPushButton{btnInstall, btnUninstall},
+			func() error { return env.UninstallYabridge() },
+			"yabridge uninstalled successfully.",
+			func(err error) {
+				btnUninstall.SetEnabled(env.IsYabridgeInstalled())
+			},
+		)
+	})
+
+	btnLayout.AddStretch()
+	btnLayout.AddWidget(btnInstall.QWidget)
+	btnLayout.AddWidget(btnUninstall.QWidget)
+	btnLayout.AddStretch()
+
+	layout.AddWidget(btnRow)
 	layout.AddStretch()
 	return widget
 }

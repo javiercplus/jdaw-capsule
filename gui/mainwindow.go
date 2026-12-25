@@ -105,7 +105,7 @@ func NewMainWindow(app *qt.QApplication) *qt.QMainWindow {
 	statusBar := qt.NewQStatusBar(window.QWidget)
 	window.SetStatusBar(statusBar)
 	statusBar.ShowMessage("Ready")
-	
+
 	tabWidget := qt.NewQTabWidget(contentWidget)
 
 	// Keep every tab label fully readable: no eliding, no stretching, and
@@ -115,21 +115,29 @@ func NewMainWindow(app *qt.QApplication) *qt.QMainWindow {
 	tabWidget.TabBar().SetExpanding(false)
 	tabWidget.TabBar().SetDrawBase(false)
 
-	tabStart := CreateTabStart(env, statusBar)
+	tabStart, refreshStartInfo := CreateTabStart(env, statusBar)
 	tabSettings := CreateTabSettings(env, statusBar, window)
 	tabVsts := CreateTabVsts(env, statusBar)
 	tabInstallWine := CreateTabInstall(env, statusBar)
-	tabInstallReaper := CreateTabInstallReaper(env, statusBar)
+	tabInstallDAWs := CreateTabInstallDAWs(env, statusBar)
 	tabInstallYabridge := CreateTabInstallYabridge(env, statusBar)
+	tabLogs := CreateTabLogs(env, statusBar)
 	tabAbout := CreateTabAbout(nil, statusBar)
 	// Add tabs
 	tabWidget.InsertTab(0, tabStart, "Start")
 	tabWidget.InsertTab(1, tabSettings, "Settings")
 	tabWidget.InsertTab(2, tabVsts, "Windows VSTs")
 	tabWidget.InsertTab(3, tabInstallWine, "Install Wine")
-	tabWidget.InsertTab(4, tabInstallReaper, "Install REAPER")
+	tabWidget.InsertTab(4, tabInstallDAWs, "Install DAWs")
 	tabWidget.InsertTab(5, tabInstallYabridge, "Install yabridge")
-	tabWidget.InsertTab(6, tabAbout, "About")
+	tabWidget.InsertTab(6, tabLogs, "Logs")
+	tabWidget.InsertTab(7, tabAbout, "About")
+
+	tabWidget.OnCurrentChanged(func(index int) {
+		if index == 0 {
+			refreshStartInfo()
+		}
+	})
 	layout.AddWidget(tabWidget.QWidget)
 	window.Resize(960, 640)
 	return window

@@ -8,7 +8,7 @@ func ShowFolderPicker(parent *qt.QWidget, title string, startDir string) string 
 	dialog := qt.NewQDialog(parent)
 	dialog.SetWindowTitle(title)
 	dialog.SetMinimumSize2(500, 400)
-	
+
 	layout := qt.NewQVBoxLayout(dialog.QWidget)
 
 	// Current Path display
@@ -30,7 +30,7 @@ func ShowFolderPicker(parent *qt.QWidget, title string, startDir string) string 
 	// Tree View
 	tree := qt.NewQTreeView(dialog.QWidget)
 	tree.SetModel(model.QAbstractItemModel)
-	
+
 	// Hide size, type, date columns
 	tree.SetColumnHidden(1, true)
 	tree.SetColumnHidden(2, true)
@@ -58,7 +58,7 @@ func ShowFolderPicker(parent *qt.QWidget, title string, startDir string) string 
 	btnCancel.SetText("Cancel")
 	btnSelect := qt.NewQPushButton(dialog.QWidget)
 	btnSelect.SetText("Select")
-	
+
 	btnLayout.AddWidget(btnCancel.QWidget)
 	btnLayout.AddWidget(btnSelect.QWidget)
 	layout.AddLayout(btnLayout.QLayout)

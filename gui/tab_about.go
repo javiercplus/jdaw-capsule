@@ -1,7 +1,6 @@
 package gui
 
 import (
-
 	"github.com/mappu/miqt/qt"
 )
 
